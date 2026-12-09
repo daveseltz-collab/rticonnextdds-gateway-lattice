@@ -1,0 +1,16 @@
+module RTI {
+    module Lattice {
+        @nested
+        struct MessagePayload {
+            sequence<octet> data;
+        };
+
+        struct Message {
+            string<128> entity_id;
+            string<128> task_id;
+            string<128> message_type;
+            string<64> event_type;
+            MessagePayload payload;
+        };
+    };
+};

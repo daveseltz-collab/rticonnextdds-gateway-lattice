@@ -1,0 +1,358 @@
+<?xml version="1.0"?>
+<!--
+  Full bidirectional Anduril Lattice <-> RTI Connext DDS bridge pairing
+  `rtilatticeadapter` with `rtiprotobuftransf` (rticonnextdds-gateway-protobuf)
+  and `lattice_sdk.pbdesc` (from buf.build/anduril/lattice-sdk):
+
+    1. Lattice StreamEntityComponents -> DDS Topic `LatticeEntities` (lattice_dds::Entity)
+    2. DDS Topic `DdsEntitiesOut`     -> Lattice PublishEntities (client-streaming gRPC)
+    3. Lattice ListenAsAgent          -> DDS Topic `LatticeAgentTasks` (lattice_dds::Task)
+    4. DDS Topic `DdsTaskStatusOut`   -> Lattice UpdateStatus (unary gRPC)
+-->
+<dds xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="http://community.rti.com/schema/7.7.0/rti_routing_service.xsd">
+
+    <plugin_library name="GatewayPlugins">
+        <adapter_plugin name="LatticeAdapter">
+            <dll>rtilatticeadapter</dll>
+            <create_function>RTI_RS_Lattice_AdapterPlugin_create</create_function>
+        </adapter_plugin>
+        <transformation_plugin name="ProtobufTransformation">
+            <dll>rtiprotobuftransf</dll>
+            <create_function>RTI_TSFM_ProtobufTransformationPlugin_create</create_function>
+        </transformation_plugin>
+    </plugin_library>
+
+    <types>
+        <module name="RTI">
+            <module name="Lattice">
+                <struct name="MessagePayload" nested="true">
+                    <member name="data" sequenceMaxLength="-1" type="byte"/>
+                </struct>
+                <struct name="Message">
+                    <member name="entity_id" stringMaxLength="128" type="string"/>
+                    <member name="task_id" stringMaxLength="128" type="string"/>
+                    <member name="message_type" stringMaxLength="128" type="string"/>
+                    <member name="event_type" stringMaxLength="64" type="string"/>
+                    <member name="payload" type="nonBasic" nonBasicTypeName="RTI::Lattice::MessagePayload"/>
+                </struct>
+            </module>
+        </module>
+
+        <module name="lattice_dds">
+            <struct name="Timestamp" nested="true">
+                <member name="seconds" type="int64"/>
+                <member name="nanos" type="int32"/>
+            </struct>
+            <struct name="DoubleValue" nested="true">
+                <member name="value" type="float64"/>
+            </struct>
+            <struct name="Aliases" nested="true">
+                <member name="name" stringMaxLength="128" type="string" optional="true"/>
+            </struct>
+            <struct name="Position" nested="true">
+                <member name="latitude_degrees" type="float64" optional="true"/>
+                <member name="longitude_degrees" type="float64" optional="true"/>
+                <member name="altitude_hae_meters" type="nonBasic" nonBasicTypeName="lattice_dds::DoubleValue" optional="true"/>
+            </struct>
+            <struct name="Location" nested="true">
+                <member name="position" type="nonBasic" nonBasicTypeName="lattice_dds::Position" optional="true"/>
+            </struct>
+            <struct name="MilView" nested="true">
+                <member name="disposition" type="int32" optional="true"/>
+                <member name="environment" type="int32" optional="true"/>
+            </struct>
+            <struct name="Ontology" nested="true">
+                <member name="template" type="int32" optional="true"/>
+                <member name="platform_type" stringMaxLength="64" type="string" optional="true"/>
+                <member name="specific_type" stringMaxLength="64" type="string" optional="true"/>
+            </struct>
+            <struct name="Provenance" nested="true">
+                <member name="integration_name" stringMaxLength="64" type="string" optional="true"/>
+                <member name="data_type" stringMaxLength="64" type="string" optional="true"/>
+                <member name="source_update_time" type="nonBasic" nonBasicTypeName="lattice_dds::Timestamp" optional="true"/>
+            </struct>
+            <struct name="Entity">
+                <member name="entity_id" stringMaxLength="128" type="string" key="true"/>
+                <member name="description" stringMaxLength="256" type="string" optional="true"/>
+                <member name="is_live" type="boolean" optional="true"/>
+                <member name="created_time" type="nonBasic" nonBasicTypeName="lattice_dds::Timestamp" optional="true"/>
+                <member name="expiry_time" type="nonBasic" nonBasicTypeName="lattice_dds::Timestamp" optional="true"/>
+                <member name="aliases" type="nonBasic" nonBasicTypeName="lattice_dds::Aliases" optional="true"/>
+                <member name="location" type="nonBasic" nonBasicTypeName="lattice_dds::Location" optional="true"/>
+                <member name="mil_view" type="nonBasic" nonBasicTypeName="lattice_dds::MilView" optional="true"/>
+                <member name="ontology" type="nonBasic" nonBasicTypeName="lattice_dds::Ontology" optional="true"/>
+                <member name="provenance" type="nonBasic" nonBasicTypeName="lattice_dds::Provenance" optional="true"/>
+            </struct>
+
+            <struct name="TaskVersion" nested="true">
+                <member name="task_id" stringMaxLength="128" type="string"/>
+                <member name="definition_version" type="uint32" optional="true"/>
+                <member name="status_version" type="uint32" optional="true"/>
+            </struct>
+            <struct name="AnyPayload" nested="true">
+                <member name="type_url" stringMaxLength="256" type="string"/>
+                <member name="value" sequenceMaxLength="4096" type="byte"/>
+            </struct>
+            <struct name="TaskStatus" nested="true">
+                <member name="status" type="int32"/>
+            </struct>
+            <struct name="Task">
+                <member name="version" type="nonBasic" nonBasicTypeName="lattice_dds::TaskVersion" optional="true"/>
+                <member name="display_name" stringMaxLength="128" type="string" optional="true"/>
+                <member name="description" stringMaxLength="256" type="string" optional="true"/>
+                <member name="specification" type="nonBasic" nonBasicTypeName="lattice_dds::AnyPayload" optional="true"/>
+                <member name="status" type="nonBasic" nonBasicTypeName="lattice_dds::TaskStatus" optional="true"/>
+            </struct>
+            <struct name="StatusUpdate">
+                <member name="version" type="nonBasic" nonBasicTypeName="lattice_dds::TaskVersion"/>
+                <member name="status" type="nonBasic" nonBasicTypeName="lattice_dds::TaskStatus"/>
+            </struct>
+        </module>
+    </types>
+
+    <qos_library name="LatticeBridgeQosLib">
+        <qos_profile name="ReliableDefault" is_default_qos="true">
+            <datareader_qos>
+                <reliability><kind>RELIABLE_RELIABILITY_QOS</kind></reliability>
+                <history><kind>KEEP_LAST_HISTORY_QOS</kind><depth>128</depth></history>
+                <reader_resource_limits>
+                    <dynamically_allocate_fragmented_samples>true</dynamically_allocate_fragmented_samples>
+                </reader_resource_limits>
+                <property>
+                    <value>
+                        <element>
+                            <name>dds.data_reader.history.memory_manager.fast_pool.pool_buffer_max_size</name>
+                            <value>1048576</value>
+                        </element>
+                    </value>
+                </property>
+            </datareader_qos>
+            <datawriter_qos>
+                <reliability><kind>RELIABLE_RELIABILITY_QOS</kind></reliability>
+                <durability><kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind></durability>
+                <history><kind>KEEP_LAST_HISTORY_QOS</kind><depth>128</depth></history>
+                <property>
+                    <value>
+                        <element>
+                            <name>dds.data_writer.history.memory_manager.fast_pool.pool_buffer_max_size</name>
+                            <value>1048576</value>
+                        </element>
+                    </value>
+                </property>
+            </datawriter_qos>
+        </qos_profile>
+    </qos_library>
+
+    <routing_service name="LatticeProtobufBridge">
+        <domain_route name="LatticeDomainRoute">
+            <participant name="dds">
+                <domain_id>0</domain_id>
+                <participant_qos>
+                    <transport_builtin><mask>UDPv4 | SHMEM</mask></transport_builtin>
+                </participant_qos>
+                <register_type name="RTI::Lattice::Message" type_ref="RTI::Lattice::Message"/>
+                <register_type name="lattice_dds::Entity" type_ref="lattice_dds::Entity"/>
+                <register_type name="lattice_dds::Task" type_ref="lattice_dds::Task"/>
+                <register_type name="lattice_dds::StatusUpdate" type_ref="lattice_dds::StatusUpdate"/>
+            </participant>
+
+            <connection name="lattice" plugin_name="GatewayPlugins::LatticeAdapter">
+                <property>
+                    <value>
+                        <element>
+                            <name>endpoint</name>
+                            <value>127.0.0.1:50051</value>
+                        </element>
+                        <element>
+                            <name>use_tls</name>
+                            <value>false</value>
+                        </element>
+                    </value>
+                </property>
+                <register_type name="RTI::Lattice::Message" type_ref="RTI::Lattice::Message"/>
+                <register_type name="lattice_dds::Entity" type_ref="lattice_dds::Entity"/>
+                <register_type name="lattice_dds::Task" type_ref="lattice_dds::Task"/>
+                <register_type name="lattice_dds::StatusUpdate" type_ref="lattice_dds::StatusUpdate"/>
+            </connection>
+
+            <session name="LatticeSession">
+                <!-- 1. Lattice COP Entities -> Structured DDS `LatticeEntities` -->
+                <route name="LatticeEntitiesToDds">
+                    <input connection="lattice">
+                        <stream_name>stream_entities</stream_name>
+                        <registered_type_name>RTI::Lattice::Message</registered_type_name>
+                        <property>
+                            <value>
+                                <element>
+                                    <name>heartbeat_period_millis</name>
+                                    <value>15000</value>
+                                </element>
+                            </value>
+                        </property>
+                    </input>
+                    <dds_output participant="dds">
+                        <topic_name>LatticeEntities</topic_name>
+                        <registered_type_name>lattice_dds::Entity</registered_type_name>
+                        <datawriter_qos base_name="LatticeBridgeQosLib::ReliableDefault"/>
+                        <transformation plugin_name="GatewayPlugins::ProtobufTransformation">
+                            <input_type_name>RTI::Lattice::Message</input_type_name>
+                            <property>
+                                <value>
+                                    <element>
+                                        <name>transform_type</name>
+                                        <value>deserialize</value>
+                                    </element>
+                                    <element>
+                                        <name>buffer_member</name>
+                                        <value>payload.data</value>
+                                    </element>
+                                    <element>
+                                        <name>descriptor_file</name>
+                                        <value>lattice_sdk.pbdesc</value>
+                                    </element>
+                                    <element>
+                                        <name>message_type</name>
+                                        <value>anduril.entitymanager.v1.Entity</value>
+                                    </element>
+                                    <element>
+                                        <name>wire_format</name>
+                                        <value>binary</value>
+                                    </element>
+                                </value>
+                            </property>
+                        </transformation>
+                    </dds_output>
+                </route>
+
+                <!-- 2. Structured DDS `DdsEntitiesOut` -> Lattice `PublishEntities` (client stream) -->
+                <route name="DdsEntitiesToLattice">
+                    <dds_input participant="dds">
+                        <topic_name>DdsEntitiesOut</topic_name>
+                        <registered_type_name>lattice_dds::Entity</registered_type_name>
+                        <datareader_qos base_name="LatticeBridgeQosLib::ReliableDefault"/>
+                    </dds_input>
+                    <output connection="lattice">
+                        <stream_name>publish_entities</stream_name>
+                        <registered_type_name>RTI::Lattice::Message</registered_type_name>
+                        <transformation plugin_name="GatewayPlugins::ProtobufTransformation">
+                            <input_type_name>lattice_dds::Entity</input_type_name>
+                            <property>
+                                <value>
+                                    <element>
+                                        <name>transform_type</name>
+                                        <value>serialize</value>
+                                    </element>
+                                    <element>
+                                        <name>buffer_member</name>
+                                        <value>payload.data</value>
+                                    </element>
+                                    <element>
+                                        <name>descriptor_file</name>
+                                        <value>lattice_sdk.pbdesc</value>
+                                    </element>
+                                    <element>
+                                        <name>message_type</name>
+                                        <value>anduril.entitymanager.v1.Entity</value>
+                                    </element>
+                                    <element>
+                                        <name>wire_format</name>
+                                        <value>binary</value>
+                                    </element>
+                                </value>
+                            </property>
+                        </transformation>
+                    </output>
+                </route>
+
+                <!-- 3. Lattice `ListenAsAgent` -> Structured DDS `LatticeAgentTasks` -->
+                <route name="LatticeAgentTasksToDds">
+                    <input connection="lattice">
+                        <stream_name>listen_as_agent</stream_name>
+                        <registered_type_name>RTI::Lattice::Message</registered_type_name>
+                        <property>
+                            <value>
+                                <element>
+                                    <name>agent_entity_ids</name>
+                                    <value>dds-effector-01</value>
+                                </element>
+                            </value>
+                        </property>
+                    </input>
+                    <dds_output participant="dds">
+                        <topic_name>LatticeAgentTasks</topic_name>
+                        <registered_type_name>lattice_dds::Task</registered_type_name>
+                        <datawriter_qos base_name="LatticeBridgeQosLib::ReliableDefault"/>
+                        <transformation plugin_name="GatewayPlugins::ProtobufTransformation">
+                            <input_type_name>RTI::Lattice::Message</input_type_name>
+                            <property>
+                                <value>
+                                    <element>
+                                        <name>transform_type</name>
+                                        <value>deserialize</value>
+                                    </element>
+                                    <element>
+                                        <name>buffer_member</name>
+                                        <value>payload.data</value>
+                                    </element>
+                                    <element>
+                                        <name>descriptor_file</name>
+                                        <value>lattice_sdk.pbdesc</value>
+                                    </element>
+                                    <element>
+                                        <name>message_type</name>
+                                        <value>anduril.taskmanager.v1.Task</value>
+                                    </element>
+                                    <element>
+                                        <name>wire_format</name>
+                                        <value>binary</value>
+                                    </element>
+                                </value>
+                            </property>
+                        </transformation>
+                    </dds_output>
+                </route>
+
+                <!-- 4. Structured DDS `DdsTaskStatusOut` -> Lattice `UpdateStatus` -->
+                <route name="DdsTaskStatusToLattice">
+                    <dds_input participant="dds">
+                        <topic_name>DdsTaskStatusOut</topic_name>
+                        <registered_type_name>lattice_dds::StatusUpdate</registered_type_name>
+                        <datareader_qos base_name="LatticeBridgeQosLib::ReliableDefault"/>
+                    </dds_input>
+                    <output connection="lattice">
+                        <stream_name>update_status</stream_name>
+                        <registered_type_name>RTI::Lattice::Message</registered_type_name>
+                        <transformation plugin_name="GatewayPlugins::ProtobufTransformation">
+                            <input_type_name>lattice_dds::StatusUpdate</input_type_name>
+                            <property>
+                                <value>
+                                    <element>
+                                        <name>transform_type</name>
+                                        <value>serialize</value>
+                                    </element>
+                                    <element>
+                                        <name>buffer_member</name>
+                                        <value>payload.data</value>
+                                    </element>
+                                    <element>
+                                        <name>descriptor_file</name>
+                                        <value>lattice_sdk.pbdesc</value>
+                                    </element>
+                                    <element>
+                                        <name>message_type</name>
+                                        <value>anduril.taskmanager.v1.StatusUpdate</value>
+                                    </element>
+                                    <element>
+                                        <name>wire_format</name>
+                                        <value>binary</value>
+                                    </element>
+                                </value>
+                            </property>
+                        </transformation>
+                    </output>
+                </route>
+            </session>
+        </domain_route>
+    </routing_service>
+</dds>

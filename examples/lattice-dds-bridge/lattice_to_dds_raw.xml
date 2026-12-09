@@ -1,0 +1,120 @@
+<?xml version="1.0"?>
+<!--
+  Adapter-only configuration (`rtilatticeadapter` without `rtiprotobuftransf`):
+  Streams Lattice EntityManagerAPI events onto DDS Topic `LatticeRawEntities`
+  using `RTI::Lattice::Message`.
+
+  Defaults to local `lattice_mock_server` at 127.0.0.1:50051 (`use_tls=false`).
+  For a live Anduril Lattice Sandbox, set `use_tls` to `true` and set
+  LATTICE_ENDPOINT, ENVIRONMENT_TOKEN, and SANDBOXES_TOKEN in your environment.
+-->
+<dds xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="http://community.rti.com/schema/7.7.0/rti_routing_service.xsd">
+
+    <plugin_library name="GatewayPlugins">
+        <adapter_plugin name="LatticeAdapter">
+            <dll>rtilatticeadapter</dll>
+            <create_function>RTI_RS_Lattice_AdapterPlugin_create</create_function>
+        </adapter_plugin>
+    </plugin_library>
+
+    <types>
+        <module name="RTI">
+            <module name="Lattice">
+                <struct name="MessagePayload" nested="true">
+                    <member name="data" sequenceMaxLength="-1" type="byte"/>
+                </struct>
+                <struct name="Message">
+                    <member name="entity_id" stringMaxLength="128" type="string"/>
+                    <member name="task_id" stringMaxLength="128" type="string"/>
+                    <member name="message_type" stringMaxLength="128" type="string"/>
+                    <member name="event_type" stringMaxLength="64" type="string"/>
+                    <member name="payload" type="nonBasic" nonBasicTypeName="RTI::Lattice::MessagePayload"/>
+                </struct>
+            </module>
+        </module>
+    </types>
+
+    <qos_library name="LatticeBridgeQosLib">
+        <qos_profile name="ReliableDefault" is_default_qos="true">
+            <datareader_qos>
+                <reliability><kind>RELIABLE_RELIABILITY_QOS</kind></reliability>
+                <history><kind>KEEP_LAST_HISTORY_QOS</kind><depth>128</depth></history>
+                <reader_resource_limits>
+                    <dynamically_allocate_fragmented_samples>true</dynamically_allocate_fragmented_samples>
+                </reader_resource_limits>
+                <property>
+                    <value>
+                        <element>
+                            <name>dds.data_reader.history.memory_manager.fast_pool.pool_buffer_max_size</name>
+                            <value>1048576</value>
+                        </element>
+                    </value>
+                </property>
+            </datareader_qos>
+            <datawriter_qos>
+                <reliability><kind>RELIABLE_RELIABILITY_QOS</kind></reliability>
+                <durability><kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind></durability>
+                <history><kind>KEEP_LAST_HISTORY_QOS</kind><depth>128</depth></history>
+                <property>
+                    <value>
+                        <element>
+                            <name>dds.data_writer.history.memory_manager.fast_pool.pool_buffer_max_size</name>
+                            <value>1048576</value>
+                        </element>
+                    </value>
+                </property>
+            </datawriter_qos>
+        </qos_profile>
+    </qos_library>
+
+    <routing_service name="LatticeRawBridge">
+        <domain_route name="LatticeDomainRoute">
+            <participant name="dds">
+                <domain_id>0</domain_id>
+                <participant_qos>
+                    <transport_builtin><mask>UDPv4 | SHMEM</mask></transport_builtin>
+                </participant_qos>
+                <register_type name="RTI::Lattice::Message" type_ref="RTI::Lattice::Message"/>
+            </participant>
+
+            <connection name="lattice" plugin_name="GatewayPlugins::LatticeAdapter">
+                <property>
+                    <value>
+                        <element>
+                            <name>endpoint</name>
+                            <value>127.0.0.1:50051</value>
+                        </element>
+                        <element>
+                            <name>use_tls</name>
+                            <value>false</value>
+                        </element>
+                    </value>
+                </property>
+                <register_type name="RTI::Lattice::Message" type_ref="RTI::Lattice::Message"/>
+            </connection>
+
+            <session name="LatticeSession">
+                <route name="LatticeEntitiesToRawDds">
+                    <input connection="lattice">
+                        <stream_name>stream_entities</stream_name>
+                        <registered_type_name>RTI::Lattice::Message</registered_type_name>
+                        <property>
+                            <value>
+                                <element>
+                                    <name>heartbeat_period_millis</name>
+                                    <value>15000</value>
+                                </element>
+                            </value>
+                        </property>
+                    </input>
+                    <dds_output participant="dds">
+                        <topic_name>LatticeRawEntities</topic_name>
+                        <registered_type_name>RTI::Lattice::Message</registered_type_name>
+                        <datawriter_qos base_name="LatticeBridgeQosLib::ReliableDefault"/>
+                    </dds_output>
+                </route>
+            </session>
+        </domain_route>
+    </routing_service>
+</dds>

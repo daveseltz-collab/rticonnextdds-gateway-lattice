@@ -1,0 +1,183 @@
+<?xml version="1.0"?>
+<dds xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="http://community.rti.com/schema/7.7.0/rti_dds_profiles.xsd">
+
+    <types>
+        <module name="RTI">
+            <module name="Lattice">
+                <struct name="MessagePayload" nested="true">
+                    <member name="data" sequenceMaxLength="-1" type="byte"/>
+                </struct>
+                <struct name="Message">
+                    <member name="entity_id" stringMaxLength="128" type="string"/>
+                    <member name="task_id" stringMaxLength="128" type="string"/>
+                    <member name="message_type" stringMaxLength="128" type="string"/>
+                    <member name="event_type" stringMaxLength="64" type="string"/>
+                    <member name="payload" type="nonBasic" nonBasicTypeName="RTI::Lattice::MessagePayload"/>
+                </struct>
+            </module>
+        </module>
+
+        <module name="lattice_dds">
+            <struct name="Timestamp" nested="true">
+                <member name="seconds" type="int64"/>
+                <member name="nanos" type="int32"/>
+            </struct>
+            <struct name="DoubleValue" nested="true">
+                <member name="value" type="float64"/>
+            </struct>
+            <struct name="Aliases" nested="true">
+                <member name="name" stringMaxLength="128" type="string" optional="true"/>
+            </struct>
+            <struct name="Position" nested="true">
+                <member name="latitude_degrees" type="float64" optional="true"/>
+                <member name="longitude_degrees" type="float64" optional="true"/>
+                <member name="altitude_hae_meters" type="nonBasic" nonBasicTypeName="lattice_dds::DoubleValue" optional="true"/>
+            </struct>
+            <struct name="Location" nested="true">
+                <member name="position" type="nonBasic" nonBasicTypeName="lattice_dds::Position" optional="true"/>
+            </struct>
+            <struct name="MilView" nested="true">
+                <member name="disposition" type="int32" optional="true"/>
+                <member name="environment" type="int32" optional="true"/>
+            </struct>
+            <struct name="Ontology" nested="true">
+                <member name="template" type="int32" optional="true"/>
+                <member name="platform_type" stringMaxLength="64" type="string" optional="true"/>
+                <member name="specific_type" stringMaxLength="64" type="string" optional="true"/>
+            </struct>
+            <struct name="Provenance" nested="true">
+                <member name="integration_name" stringMaxLength="64" type="string" optional="true"/>
+                <member name="data_type" stringMaxLength="64" type="string" optional="true"/>
+                <member name="source_update_time" type="nonBasic" nonBasicTypeName="lattice_dds::Timestamp" optional="true"/>
+            </struct>
+            <struct name="Entity">
+                <member name="entity_id" stringMaxLength="128" type="string" key="true"/>
+                <member name="description" stringMaxLength="256" type="string" optional="true"/>
+                <member name="is_live" type="boolean" optional="true"/>
+                <member name="created_time" type="nonBasic" nonBasicTypeName="lattice_dds::Timestamp" optional="true"/>
+                <member name="expiry_time" type="nonBasic" nonBasicTypeName="lattice_dds::Timestamp" optional="true"/>
+                <member name="aliases" type="nonBasic" nonBasicTypeName="lattice_dds::Aliases" optional="true"/>
+                <member name="location" type="nonBasic" nonBasicTypeName="lattice_dds::Location" optional="true"/>
+                <member name="mil_view" type="nonBasic" nonBasicTypeName="lattice_dds::MilView" optional="true"/>
+                <member name="ontology" type="nonBasic" nonBasicTypeName="lattice_dds::Ontology" optional="true"/>
+                <member name="provenance" type="nonBasic" nonBasicTypeName="lattice_dds::Provenance" optional="true"/>
+            </struct>
+
+            <struct name="TaskVersion" nested="true">
+                <member name="task_id" stringMaxLength="128" type="string"/>
+                <member name="definition_version" type="uint32" optional="true"/>
+                <member name="status_version" type="uint32" optional="true"/>
+            </struct>
+            <struct name="AnyPayload" nested="true">
+                <member name="type_url" stringMaxLength="256" type="string"/>
+                <member name="value" sequenceMaxLength="4096" type="byte"/>
+            </struct>
+            <struct name="TaskStatus" nested="true">
+                <member name="status" type="int32"/>
+            </struct>
+            <struct name="Task">
+                <member name="version" type="nonBasic" nonBasicTypeName="lattice_dds::TaskVersion" optional="true"/>
+                <member name="display_name" stringMaxLength="128" type="string" optional="true"/>
+                <member name="description" stringMaxLength="256" type="string" optional="true"/>
+                <member name="specification" type="nonBasic" nonBasicTypeName="lattice_dds::AnyPayload" optional="true"/>
+                <member name="status" type="nonBasic" nonBasicTypeName="lattice_dds::TaskStatus" optional="true"/>
+            </struct>
+            <struct name="StatusUpdate">
+                <member name="version" type="nonBasic" nonBasicTypeName="lattice_dds::TaskVersion"/>
+                <member name="status" type="nonBasic" nonBasicTypeName="lattice_dds::TaskStatus"/>
+            </struct>
+        </module>
+    </types>
+
+    <qos_library name="LatticeExampleQosLib">
+        <qos_profile name="ReliableDefault" is_default_qos="true">
+            <participant_qos>
+                <transport_builtin>
+                    <mask>UDPv4 | SHMEM</mask>
+                </transport_builtin>
+            </participant_qos>
+            <datareader_qos>
+                <reliability>
+                    <kind>RELIABLE_RELIABILITY_QOS</kind>
+                </reliability>
+                <durability>
+                    <kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind>
+                </durability>
+                <history>
+                    <kind>KEEP_LAST_HISTORY_QOS</kind>
+                    <depth>128</depth>
+                </history>
+                <reader_resource_limits>
+                    <dynamically_allocate_fragmented_samples>true</dynamically_allocate_fragmented_samples>
+                </reader_resource_limits>
+                <property>
+                    <value>
+                        <element>
+                            <name>dds.data_reader.history.memory_manager.fast_pool.pool_buffer_max_size</name>
+                            <value>1048576</value>
+                        </element>
+                    </value>
+                </property>
+            </datareader_qos>
+            <datawriter_qos>
+                <reliability>
+                    <kind>RELIABLE_RELIABILITY_QOS</kind>
+                </reliability>
+                <durability>
+                    <kind>TRANSIENT_LOCAL_DURABILITY_QOS</kind>
+                </durability>
+                <history>
+                    <kind>KEEP_LAST_HISTORY_QOS</kind>
+                    <depth>128</depth>
+                </history>
+                <property>
+                    <value>
+                        <element>
+                            <name>dds.data_writer.history.memory_manager.fast_pool.pool_buffer_max_size</name>
+                            <value>1048576</value>
+                        </element>
+                    </value>
+                </property>
+            </datawriter_qos>
+        </qos_profile>
+    </qos_library>
+
+    <domain_library name="LatticeDomainLib">
+        <domain name="LatticeDomain" domain_id="0">
+            <register_type name="RTI::Lattice::Message" type_ref="RTI::Lattice::Message"/>
+            <register_type name="lattice_dds::Entity" type_ref="lattice_dds::Entity"/>
+            <register_type name="lattice_dds::Task" type_ref="lattice_dds::Task"/>
+            <register_type name="lattice_dds::StatusUpdate" type_ref="lattice_dds::StatusUpdate"/>
+            <topic name="LatticeRawEntities" register_type_ref="RTI::Lattice::Message"/>
+            <topic name="LatticeEntities" register_type_ref="lattice_dds::Entity"/>
+            <topic name="DdsEntitiesOut" register_type_ref="lattice_dds::Entity"/>
+            <topic name="LatticeAgentTasks" register_type_ref="lattice_dds::Task"/>
+            <topic name="DdsTaskStatusOut" register_type_ref="lattice_dds::StatusUpdate"/>
+        </domain>
+    </domain_library>
+
+    <domain_participant_library name="LatticeAppLib">
+        <domain_participant name="LatticeBridgeParticipant" domain_ref="LatticeDomainLib::LatticeDomain">
+            <subscriber name="Sub">
+                <data_reader name="RawEntityReader" topic_ref="LatticeRawEntities">
+                    <datareader_qos base_name="LatticeExampleQosLib::ReliableDefault"/>
+                </data_reader>
+                <data_reader name="EntityReader" topic_ref="LatticeEntities">
+                    <datareader_qos base_name="LatticeExampleQosLib::ReliableDefault"/>
+                </data_reader>
+                <data_reader name="AgentTaskReader" topic_ref="LatticeAgentTasks">
+                    <datareader_qos base_name="LatticeExampleQosLib::ReliableDefault"/>
+                </data_reader>
+            </subscriber>
+            <publisher name="Pub">
+                <data_writer name="EntityWriter" topic_ref="DdsEntitiesOut">
+                    <datawriter_qos base_name="LatticeExampleQosLib::ReliableDefault"/>
+                </data_writer>
+                <data_writer name="TaskStatusWriter" topic_ref="DdsTaskStatusOut">
+                    <datawriter_qos base_name="LatticeExampleQosLib::ReliableDefault"/>
+                </data_writer>
+            </publisher>
+        </domain_participant>
+    </domain_participant_library>
+</dds>
