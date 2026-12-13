@@ -113,3 +113,5 @@ To point Routing Service at a live Lattice Sandbox instead of `lattice_mock_serv
    $env:SANDBOXES_TOKEN = "<your-sandboxes-bearer-token>"
    ```
 2. In `<connection name="lattice">`, omit `endpoint` (so `rtilatticeadapter` reads `LATTICE_ENDPOINT`, `ENVIRONMENT_TOKEN`, and `SANDBOXES_TOKEN` automatically) and set `<use_tls>true</use_tls>`.
+
+Any external Lattice SDK application—such as [`anduril/sample-app-camera`](https://github.com/anduril/sample-app-camera), [`anduril/sample-app-auto-reconnaissance`](https://github.com/anduril/sample-app-auto-reconnaissance), [`anduril/sample-app-ais-integration-grpc`](https://github.com/anduril/sample-app-ais-integration-grpc), or a custom Python/Go/C++/Rust SDK agent—connected to that same Lattice Sandbox (or local broker) exchanges entities and tasks with Connext DDS automatically. See **[doc/interfacing_applications.rst](../../doc/interfacing_applications.rst)** for hub-and-spoke architecture details, `CreateTask` / `ListenAsAgent` effector recipes, and custom DDS IDL mapping patterns.

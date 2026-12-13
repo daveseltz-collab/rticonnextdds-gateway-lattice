@@ -38,9 +38,13 @@ Full documentation (formatted in Sphinx reStructuredText matching the [RTI Routi
     * [2.5. Route Data from Lattice to DDS](doc/configuration.rst#route-data-from-lattice-to-dds)
     * [2.6. Route Data from DDS to Lattice](doc/configuration.rst#route-data-from-dds-to-lattice)
     * [2.7. Lattice Configuration Properties](doc/configuration.rst#lattice-configuration-properties)
-  * [3. Additional Resources & Companion Plugins](doc/additional_resources.rst)
-  * [4. Release Notes](doc/release_notes.rst)
-  * [5. Copyrights](doc/copyright.rst)
+  * [3. Interfacing with External Lattice Apps & Custom DDS Data Models](doc/interfacing_applications.rst)
+    * [3.1. Lattice Hub-and-Spoke gRPC Topology (Sandbox, Tactical mTLS, Local Broker)](doc/interfacing_applications.rst#understanding-lattice-s-hub-and-spoke-grpc-topology)
+    * [3.2. Bidirectional Sensor & Effector Tasking Recipes](doc/interfacing_applications.rst#bidirectional-sensor-effector-tasking-recipes)
+    * [3.3. Integrating with Your Own DDS Data Model](doc/interfacing_applications.rst#integrating-with-your-own-dds-data-model)
+  * [4. Additional Resources & Companion Plugins](doc/additional_resources.rst)
+  * [5. Release Notes](doc/release_notes.rst)
+  * [6. Copyrights](doc/copyright.rst)
 
 ### Building HTML Documentation Locally
 

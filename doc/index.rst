@@ -10,6 +10,7 @@ Welcome to RTI Routing Service Lattice Adapter
 
     introduction
     configuration
+    interfacing_applications
     additional_resources
     release_notes
     copyright
